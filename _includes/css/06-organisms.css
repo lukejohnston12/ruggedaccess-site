@@ -269,14 +269,52 @@
   --color-border-strong: var(--ink-1000);
   --color-accent: var(--blaze-500);
   --color-accent-text: var(--blaze-700);
+  --notch: 0.7rem;
   position: relative;
+  isolation: isolate;
+  display: grid;
+  color: var(--color-text);
+}
+/* The shadow is cast by a strip behind the bottom of the stub, so it never
+   shows inside the notches. --shadow-lg has a -30px spread, so the strip must
+   be taller than 60px to cast anything, and shorter than the stub. */
+.donate__ticket::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 6rem;
+  z-index: -1;
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+  box-shadow: var(--shadow-lg);
+}
+/* The ticket is two halves joined at the perforation. Each half has
+   half-circle notches masked out of its corners at the join, so the panel
+   texture and shadow show through them like a real cutout. */
+.donate__ticket-main,
+.donate__ticket-stub {
   display: grid;
   gap: var(--space-4);
   padding: var(--ticket-pad);
-  border-radius: var(--radius-md);
   background: var(--bone-50);
-  color: var(--color-text);
-  box-shadow: var(--shadow-lg);
+  -webkit-mask: var(--notch-mask);
+  -webkit-mask-composite: source-in;
+  mask: var(--notch-mask);
+  mask-composite: intersect;
+}
+.donate__ticket-main {
+  padding-bottom: calc(var(--space-4) + var(--space-2));
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  --notch-mask:
+    radial-gradient(circle at 0 100%, #0000 var(--notch), #000 calc(var(--notch) + 0.5px)),
+    radial-gradient(circle at 100% 100%, #0000 var(--notch), #000 calc(var(--notch) + 0.5px));
+}
+.donate__ticket-stub {
+  padding-top: calc(var(--space-4) + var(--space-2));
+  border-top: var(--stitch-width) dashed var(--color-border-strong);
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+  --notch-mask:
+    radial-gradient(circle at 0 0, #0000 var(--notch), #000 calc(var(--notch) + 0.5px)),
+    radial-gradient(circle at 100% 0, #0000 var(--notch), #000 calc(var(--notch) + 0.5px));
 }
 .donate__ticket-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); }
 .donate__gear { list-style: none; display: grid; gap: var(--space-2); }
@@ -294,25 +332,6 @@
 /* Dotted leader between item and price, like a field-guide index */
 .donate__gear li::after { content: ""; order: 1; flex: 1; min-width: 1rem; border-bottom: 2px dotted var(--color-border); transform: translateY(-0.25em); }
 .donate__gear-cost { order: 2; font-family: var(--font-mono); font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--color-text-muted); }
-
-/* Perforated tear line with notches cut from the card edges */
-.donate__perf {
-  position: relative;
-  height: 0;
-  margin: var(--space-2) calc(var(--ticket-pad) * -1);
-  border-top: var(--stitch-width) dashed var(--color-border-strong);
-}
-.donate__perf::before, .donate__perf::after {
-  content: "";
-  position: absolute;
-  top: -0.7rem;
-  width: 1.4rem;
-  height: 1.4rem;
-  border-radius: 50%;
-  background: var(--blaze-500);
-}
-.donate__perf::before { left: -0.7rem; }
-.donate__perf::after { right: -0.7rem; }
 
 /* Reserve roughly one button's height before Stripe loads, then fit the button exactly. */
 .donate__mount { min-height: 4.5rem; display: grid; place-items: center; text-align: center; }
