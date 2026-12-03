@@ -16,25 +16,28 @@
       </div>
 
       <div class="donate__ticket">
-        <div class="donate__ticket-head">
-          <span class="eyebrow">Current priority</span>
-          <span class="meta">Goal {% include money.html amount=c.goal %}</span>
+        <div class="donate__ticket-main">
+          <div class="donate__ticket-head">
+            <span class="eyebrow">Current priority</span>
+            <span class="meta">Goal {% include money.html amount=c.goal %}</span>
+          </div>
+          <ul class="donate__gear">
+            {%- for item in c.items %}
+            <li><span>{{ item.name }}</span><span class="donate__gear-cost">{% include money.html amount=item.cost %}</span></li>
+            {%- endfor %}
+          </ul>
+          {% include campaign-meter.html %}
         </div>
-        <ul class="donate__gear">
-          {%- for item in c.items %}
-          <li><span>{{ item.name }}</span><span class="donate__gear-cost">{% include money.html amount=item.cost %}</span></li>
-          {%- endfor %}
-        </ul>
-        {% include campaign-meter.html %}
-        <div class="donate__perf" aria-hidden="true"></div>
-        <div class="donate__mount" id="stripe-mount" aria-live="polite"
-             data-stripe-mount
-             data-buy-button-id="{{ site.stripe.donate_buy_button_id }}"
-             data-publishable-key="{{ site.stripe.publishable_key }}">
-          <p>Secure checkout appears here as soon as you choose to give.</p>
-          <noscript><p>JavaScript is required for the embedded checkout. You can also email <a href="mailto:{{ site.org.email }}">{{ site.org.email }}</a>.</p></noscript>
+        <div class="donate__ticket-stub">
+          <div class="donate__mount" id="stripe-mount" aria-live="polite"
+               data-stripe-mount
+               data-buy-button-id="{{ site.stripe.donate_buy_button_id }}"
+               data-publishable-key="{{ site.stripe.publishable_key }}">
+            <p>Secure checkout appears here as soon as you choose to give.</p>
+            <noscript><p>JavaScript is required for the embedded checkout. You can also email <a href="mailto:{{ site.org.email }}">{{ site.org.email }}</a>.</p></noscript>
+          </div>
+          <p class="meta donate__secure">{% include icon.html name="lock" %}Secure, encrypted checkout by Stripe. Any amount.</p>
         </div>
-        <p class="meta donate__secure">{% include icon.html name="lock" %}Secure, encrypted checkout by Stripe. Any amount.</p>
       </div>
     </div>
   </div>
