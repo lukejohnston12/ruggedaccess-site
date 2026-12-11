@@ -237,7 +237,7 @@
     costs.forEach(function (cost, i) {
       var cum = prev + cost;
       if (raised >= cum) states.push({ state: 'funded', pct: 100 });
-      else if (raised > prev) states.push({ state: 'active', pct: Math.floor((raised - prev) * 100 / cost) });
+      else if (raised > prev) states.push({ state: 'active', pct: Math.floor((raised - prev) * 100 / cost), togo: cum - raised });
       else states.push({ state: 'locked', pct: 0 });
       if (!nextName && raised < cum) { nextName = names[i] || ''; nextToGo = cum - raised; }
       prev = cum;
@@ -273,7 +273,7 @@
       var status = step.querySelector('.meter__step-status');
       if (status) {
         status.textContent = s.state === 'funded' ? 'Funded'
-          : s.state === 'active' ? (extra ? 'In progress' : s.pct + '% there') : 'Queued';
+          : s.state === 'active' ? (extra ? 'In progress' : s.pct + '% · ' + money(s.togo) + ' to go') : 'Queued';
       }
     });
 

@@ -126,8 +126,15 @@ preload_image: /images/tracked-chair-forest-640.jpg
       <h2 class="merch__title" id="merch-title">Wear the mission.</h2>
       <p class="max-prose text-muted">Our mountain and RA patches on truckers and rope hats built for the trailhead. Every hat sold helps fund the gear above and the trips it makes possible.</p>
       <div class="merch__products">
-        {%- for p in products limit: 2 %}
-        {% include product-card.html product=p heading="h3" %}
+        {%- comment -%}
+          The big photo beside these cards is the first featured hat, so on wide screens
+          its card is hidden and the next two hats show; on phones the big photo is hidden
+          and the first two cards show.
+        {%- endcomment -%}
+        {%- for p in products limit: 3 %}
+        <div class="merch__product{% if forloop.first %} merch__product--lead{% elsif forloop.index == 3 %} merch__product--extra{% endif %}">
+          {% include product-card.html product=p heading="h3" %}
+        </div>
         {%- endfor %}
       </div>
       <div><a class="btn btn--primary" href="{{ '/shop/' | relative_url }}">Shop all hats {% include icon.html name="arrow" class="btn__icon btn__icon--nudge" %}</a></div>
