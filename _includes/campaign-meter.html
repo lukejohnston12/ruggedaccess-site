@@ -2,7 +2,8 @@
   Equipment Drive progress meter. Renders nothing until campaign.raised is above 0.
   The gear in _data/campaign.yml is funded in list order, then the contingency, so the
   bar carries a milestone for each piece and the meter names what's "next up".
-  variant="compact" drops the milestone list (used in the narrow donation ticket).
+  The full meter lists the gear (the piece being funded shows what's left to go);
+  variant="compact" swaps that list for a one-line "Next up" (the narrow donation ticket).
   site.js counts the number up and grows the bar when it scrolls into view; without
   JavaScript (or with reduced motion) it simply shows the final state.
   site.js also asks /api/campaign for the live total (the bookkeeping run's QuickBooks
@@ -43,12 +44,12 @@
     {%- endfor %}
   </div>
 
-  {%- if next_name != "" %}
+  {%- if compact and next_name != "" %}
   <p class="meter__next">
     <span class="meter__next-what"><span class="meter__next-label">Next up</span> <span class="meter__next-name">{{ next_name }}</span></span>
     <span class="meter__next-togo">{% include money.html amount=next_togo %} to go</span>
   </p>
-  {%- else %}
+  {%- elsif compact %}
   <p class="meter__next meter__next--done"><span class="meter__next-label">Goal reached</span><span class="meter__next-name">Every piece of gear is funded. Thank you.</span></p>
   {%- endif %}
 
@@ -58,13 +59,13 @@
     {%- for item in c.items -%}
     {%- assign cum = prev | plus: item.cost -%}
     {%- if raised >= cum -%}{%- assign state = "funded" -%}{%- assign sp = 100 -%}
-    {%- elsif raised > prev -%}{%- assign state = "active" -%}{%- assign sp = raised | minus: prev | times: 100.0 | divided_by: item.cost | floor -%}
+    {%- elsif raised > prev -%}{%- assign state = "active" -%}{%- assign sp = raised | minus: prev | times: 100.0 | divided_by: item.cost | floor -%}{%- assign step_togo = cum | minus: raised -%}
     {%- else -%}{%- assign state = "locked" -%}{%- assign sp = 0 -%}{%- endif %}
     <li class="meter__step is-{{ state }}" style="--step: {{ sp }}%">
       <span class="meter__step-mark" aria-hidden="true"></span>
       <span class="meter__step-name">{{ item.name }}</span>
       <span class="meter__step-cost">{% include money.html amount=item.cost %}</span>
-      <span class="meter__step-status">{% if state == "funded" %}Funded{% elsif state == "active" %}{{ sp }}% there{% else %}Queued{% endif %}</span>
+      <span class="meter__step-status">{% if state == "funded" %}Funded{% elsif state == "active" %}{{ sp }}% · {% include money.html amount=step_togo %} to go{% else %}Queued{% endif %}</span>
     </li>
     {%- assign prev = cum -%}
     {%- endfor -%}
