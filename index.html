@@ -82,19 +82,32 @@ preload_image: /images/tracked-chair-forest-640.jpg
         </div>
       </div>
       <div class="campaign__goal reveal" data-delay="1">
+        {%- if c.raised and c.raised > 0 %}
+        <span class="eyebrow eyebrow--plain">Equipment Drive progress</span>
+        {% include campaign-meter.html %}
+        {%- else %}
         <span class="eyebrow eyebrow--plain">Equipment fundraising goal</span>
         <p class="campaign__goal-amount display">{% include money.html amount=c.goal %}</p>
-        {% include campaign-meter.html %}
         <ul class="campaign__breakdown">
           <li><span>Equipment targets</span><span>{% include money.html amount=c.equipment_total %}</span></li>
           <li><span>Contingency</span><span>{% include money.html amount=c.contingency %}</span></li>
         </ul>
+        {%- endif %}
       </div>
     </div>
 
     <div class="grid grid--fit campaign__items">
+      {%- assign funded_before = 0 %}
       {%- for item in c.items %}
-      {% include equipment-card.html item=item index=forloop.index %}
+      {%- assign funded_after = funded_before | plus: item.cost %}
+      {%- assign status = "" %}{%- assign status_pct = 0 %}
+      {%- if c.raised and c.raised > 0 %}
+        {%- if c.raised >= funded_after %}{%- assign status = "funded" %}
+        {%- elsif c.raised > funded_before %}{%- assign status = "active" %}{%- assign status_pct = c.raised | minus: funded_before | times: 100.0 | divided_by: item.cost | floor %}
+        {%- else %}{%- assign status = "locked" %}{%- endif %}
+      {%- endif %}
+      {% include equipment-card.html item=item index=forloop.index status=status status_pct=status_pct %}
+      {%- assign funded_before = funded_after %}
       {%- endfor %}
     </div>
     <p class="meta campaign__footnote">{{ c.disclaimer }}</p>

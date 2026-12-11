@@ -1,17 +1,80 @@
-{%- comment -%} Progress meter. Renders nothing until campaign.raised is above 0. {%- endcomment -%}
+{%- comment -%}
+  Equipment Drive progress meter. Renders nothing until campaign.raised is above 0.
+  The gear in _data/campaign.yml is funded in list order, then the contingency, so the
+  bar carries a milestone for each piece and the meter names what's "next up".
+  variant="compact" drops the milestone list (used in the narrow donation ticket).
+  site.js counts the number up and grows the bar when it scrolls into view; without
+  JavaScript (or with reduced motion) it simply shows the final state.
+{%- endcomment -%}
 {%- assign c = site.data.campaign -%}
 {%- if c.raised and c.raised > 0 -%}
-{%- assign pct = c.raised | times: 100.0 | divided_by: c.goal | round -%}
-{%- if pct > 100 -%}{%- assign pct = 100 -%}{%- endif -%}
-<div class="meter" role="group" aria-label="Fundraising progress">
-  <div class="meter__labels">
-    <span class="meter__raised">{% include money.html amount=c.raised %}</span>
-    <span class="meter__goal">raised of {% include money.html amount=c.goal %} · {{ pct }}%</span>
+{%- assign compact = false -%}{%- if include.variant == "compact" -%}{%- assign compact = true -%}{%- endif -%}
+{%- assign raised = c.raised -%}
+{%- assign goal = c.goal -%}
+{%- assign width = raised | times: 100.0 | divided_by: goal -%}
+{%- if width > 100 -%}{%- assign width = 100 -%}{%- endif -%}
+{%- assign pct = width | floor -%}
+{%- comment -%} Find the piece of gear being funded right now. {%- endcomment -%}
+{%- assign prev = 0 -%}{%- assign next_name = "" -%}{%- assign next_togo = 0 -%}
+{%- for item in c.items -%}
+  {%- assign cum = prev | plus: item.cost -%}
+  {%- if next_name == "" and raised < cum -%}{%- assign next_name = item.name -%}{%- assign next_togo = cum | minus: raised -%}{%- endif -%}
+  {%- assign prev = cum -%}
+{%- endfor -%}
+{%- if next_name == "" and raised < goal -%}{%- assign next_name = "Contingency & upkeep" -%}{%- assign next_togo = goal | minus: raised -%}{%- endif -%}
+<div class="meter{% if compact %} meter--compact{% endif %}" data-meter role="group" aria-label="{{ c.name }} progress">
+  <div class="meter__head">
+    <p class="meter__raised"><span class="meter__count" data-meter-count="{{ raised }}">{% include money.html amount=raised %}</span><span class="meter__raised-label">raised</span></p>
+    <p class="meter__pct" aria-hidden="true"><span data-meter-pct="{{ pct }}">{{ pct }}</span>%</p>
   </div>
-  <div class="meter__track" role="progressbar" aria-valuemin="0" aria-valuemax="{{ c.goal }}" aria-valuenow="{{ c.raised }}" aria-valuetext="{{ pct }} percent funded">
-    <div class="meter__fill" style="--meter-value: {{ pct }}%"></div>
+  <p class="meter__goal">of {% include money.html amount=goal %} goal</p>
+
+  <div class="meter__track" role="progressbar" aria-valuemin="0" aria-valuemax="{{ goal }}" aria-valuenow="{{ raised }}" aria-valuetext="{% include money.html amount=raised %} raised of {% include money.html amount=goal %}, {{ pct }} percent" style="--meter-value: {{ width | round: 2 }}%">
+    <div class="meter__fill"><span class="meter__spark"></span></div>
+    {%- assign prev = 0 -%}
+    {%- for item in c.items -%}
+    {%- assign prev = prev | plus: item.cost -%}
+    {%- assign at = prev | times: 100.0 | divided_by: goal | round: 2 -%}
+    <span class="meter__tick{% if raised >= prev %} is-passed{% endif %}" style="--at: {{ at }}%"></span>
+    {%- endfor %}
   </div>
-  {%- assign q = c.goal | divided_by: 4000 %}
-  <div class="meter__scale" aria-hidden="true"><span>0</span>{% for i in (1..4) %}<span>{{ q | times: i }}K</span>{% endfor %}</div>
+
+  {%- if next_name != "" %}
+  <p class="meter__next">
+    <span class="meter__next-what"><span class="meter__next-label">Next up</span> <span class="meter__next-name">{{ next_name }}</span></span>
+    <span class="meter__next-togo">{% include money.html amount=next_togo %} to go</span>
+  </p>
+  {%- else %}
+  <p class="meter__next meter__next--done"><span class="meter__next-label">Goal reached</span><span class="meter__next-name">Every piece of gear is funded. Thank you.</span></p>
+  {%- endif %}
+
+  {%- unless compact %}
+  <ol class="meter__steps">
+    {%- assign prev = 0 -%}
+    {%- for item in c.items -%}
+    {%- assign cum = prev | plus: item.cost -%}
+    {%- if raised >= cum -%}{%- assign state = "funded" -%}{%- assign sp = 100 -%}
+    {%- elsif raised > prev -%}{%- assign state = "active" -%}{%- assign sp = raised | minus: prev | times: 100.0 | divided_by: item.cost | floor -%}
+    {%- else -%}{%- assign state = "locked" -%}{%- assign sp = 0 -%}{%- endif %}
+    <li class="meter__step is-{{ state }}" style="--step: {{ sp }}%">
+      <span class="meter__step-mark" aria-hidden="true"></span>
+      <span class="meter__step-name">{{ item.name }}</span>
+      <span class="meter__step-cost">{% include money.html amount=item.cost %}</span>
+      <span class="meter__step-status">{% if state == "funded" %}Funded{% elsif state == "active" %}{{ sp }}% there{% else %}Queued{% endif %}</span>
+    </li>
+    {%- assign prev = cum -%}
+    {%- endfor -%}
+    {%- if raised >= goal -%}{%- assign state = "funded" -%}{%- elsif raised > prev -%}{%- assign state = "active" -%}{%- else -%}{%- assign state = "locked" -%}{%- endif %}
+    <li class="meter__step meter__step--extra is-{{ state }}">
+      <span class="meter__step-mark" aria-hidden="true"></span>
+      <span class="meter__step-name">Contingency &amp; upkeep</span>
+      <span class="meter__step-cost">{% include money.html amount=c.contingency %}</span>
+      <span class="meter__step-status">{% if state == "funded" %}Funded{% elsif state == "active" %}In progress{% else %}Queued{% endif %}</span>
+    </li>
+  </ol>
+  {%- if c.raised_as_of %}
+  <p class="meter__asof">Updated {{ c.raised_as_of | date: "%b %-d, %Y" }} · gifts by card, check and cash</p>
+  {%- endif %}
+  {%- endunless %}
 </div>
 {%- endif -%}

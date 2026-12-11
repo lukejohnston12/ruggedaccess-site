@@ -26,7 +26,7 @@
             <li><span>{{ item.name }}</span><span class="donate__gear-cost">{% include money.html amount=item.cost %}</span></li>
             {%- endfor %}
           </ul>
-          {% include campaign-meter.html %}
+          {% include campaign-meter.html variant="compact" %}
         </div>
         <div class="donate__ticket-stub">
           <div class="donate__mount" id="stripe-mount" aria-live="polite"

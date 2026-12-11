@@ -6,6 +6,11 @@
   <div class="equipment-card__body">
     <div class="equipment-card__head">
       <span class="equipment-card__index">{% if include.index < 10 %}0{% endif %}{{ include.index }} / {{ item.terrain }}</span>
+      {%- if include.status == "funded" %}
+      <span class="equipment-card__status is-funded">Funded</span>
+      {%- elsif include.status == "active" %}
+      <span class="equipment-card__status is-active" style="--step: {{ include.status_pct }}%">{{ include.status_pct }}% funded</span>
+      {%- endif %}
     </div>
     <h3 class="equipment-card__title">{{ item.name }}</h3>
     <p class="equipment-card__cost">{% include money.html amount=item.cost %}</p>

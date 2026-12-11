@@ -78,32 +78,164 @@
 .equipment-card__body { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-5); }
 .equipment-card__head { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); }
 .equipment-card__index { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--color-text-subtle); }
+.equipment-card__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  padding: 0.2em 0.6em;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.equipment-card__status::before { content: ""; width: 0.6em; aspect-ratio: 1; border-radius: 50%; }
+.equipment-card__status.is-active { background: color-mix(in srgb, var(--blaze-500) 16%, transparent); color: var(--color-accent-text); }
+.equipment-card__status.is-active::before { background: conic-gradient(var(--blaze-500) var(--step, 0%), transparent 0); box-shadow: inset 0 0 0 1.5px var(--blaze-500); }
+.equipment-card__status.is-funded { background: var(--blaze-500); color: var(--ink-1000); }
+.equipment-card__status.is-funded::before { background: var(--ink-1000); }
 .equipment-card__title { font-size: var(--text-xl); }
 .equipment-card__cost { font-family: var(--font-display); font-weight: var(--weight-black); font-size: var(--text-3xl); line-height: 1; color: var(--color-accent-text); }
 .equipment-card__text { color: var(--color-text-muted); font-size: var(--text-sm); }
 
-/* ── Progress meter — reads like a map scale bar ─────────────────────── */
-.meter { display: grid; gap: var(--space-3); }
-.meter__labels { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-4); flex-wrap: wrap; }
-.meter__raised { font-family: var(--font-display); font-weight: var(--weight-black); font-size: var(--text-3xl); line-height: 1; }
+/* ── Progress meter ──────────────────────────────────────────────────
+   A trail map for the Equipment Drive: a big count-up total, a bar with a
+   marker at each piece of gear, and the gear list lit up as it's funded.
+   site.js adds .is-armed (start empty) then .is-live (animate in) on scroll. */
+.meter { --meter-h: 1.125rem; display: grid; gap: var(--space-3); }
+.meter__head { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--space-4); }
+.meter__raised { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--space-2) var(--space-3); font-family: var(--font-display); font-weight: var(--weight-black); line-height: 0.9; }
+.meter__count { font-size: clamp(3.25rem, 2rem + 5vw, 5.75rem); letter-spacing: -0.01em; color: var(--color-accent-text); font-variant-numeric: tabular-nums; }
+.meter__raised-label { font-family: var(--font-mono); font-weight: var(--weight-medium); font-size: var(--text-xs); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--color-text-muted); }
+.meter__pct { font-family: var(--font-display); font-weight: var(--weight-black); font-size: var(--text-2xl); line-height: 1; padding-bottom: 0.2em; font-variant-numeric: tabular-nums; }
 .meter__goal { font-family: var(--font-mono); font-size: var(--text-sm); color: var(--color-text-muted); }
+
 .meter__track {
   position: relative;
-  height: 0.875rem;
-  border: var(--border-thin) solid var(--color-border-strong);
-  border-radius: var(--radius-xs);
-  background:
-    repeating-linear-gradient(90deg, transparent 0 calc(25% - 1px), var(--color-border-strong) calc(25% - 1px) 25%);
-  overflow: hidden;
+  height: var(--meter-h);
+  margin-top: var(--space-2);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-border-strong) 14%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-border-strong) 28%, transparent);
 }
 .meter__fill {
   position: absolute;
   inset: 0 auto 0 0;
-  width: var(--meter-value, 0%);
-  background: var(--color-accent);
-  transition: width 1.2s var(--ease-out);
+  width: max(var(--meter-h), var(--meter-value, 0%));
+  border-radius: inherit;
+  background:
+    repeating-linear-gradient(115deg, rgb(255 255 255 / 0.12) 0 6px, transparent 6px 14px),
+    linear-gradient(90deg, var(--blaze-700), var(--blaze-500) 70%, var(--blaze-400));
+  overflow: hidden;
+  transition: width 1.8s var(--ease-out);
 }
-.meter__scale { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--color-text-subtle); }
+/* A slow light sweep so the bar feels alive */
+.meter__fill::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 20%, rgb(255 255 255 / 0.35) 50%, transparent 80%);
+  transform: translateX(-100%);
+  animation: meter-sweep 3.6s var(--ease-in-out) 2s infinite;
+}
+/* Glowing leading edge */
+.meter__spark {
+  position: absolute;
+  top: 50%;
+  right: 3px;
+  width: calc(var(--meter-h) - 6px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--bone-50);
+  transform: translateY(-50%);
+  box-shadow: 0 0 0 0 rgb(242 102 33 / 0.6);
+  animation: meter-pulse 2.2s ease-out 2s infinite;
+}
+/* Gear milestones on the bar */
+.meter__tick {
+  position: absolute;
+  top: 50%;
+  left: var(--at);
+  width: 0.75rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  translate: -50% -50%;
+  background: var(--color-surface, var(--bone-50));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-border-strong) 45%, transparent);
+  transition: background 400ms, box-shadow 400ms;
+  transition-delay: 1.2s;
+}
+.meter__tick.is-passed { background: var(--bone-50); box-shadow: 0 0 0 2px var(--blaze-500); }
+
+/* "Next up" callout */
+.meter__next {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-4);
+  margin-top: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-left: 3px solid var(--blaze-500);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  background: color-mix(in srgb, var(--blaze-500) 10%, transparent);
+}
+.meter__next-what { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); }
+.meter__next-label { font-family: var(--font-mono); font-size: var(--text-2xs); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--color-accent-text); }
+.meter__next-name { font-family: var(--font-display); font-weight: var(--weight-bold); font-size: var(--text-lg); text-transform: uppercase; letter-spacing: 0.02em; }
+.meter__next-togo { font-family: var(--font-mono); font-size: var(--text-sm); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+
+/* Gear list, lit up as each piece is funded */
+.meter__steps { list-style: none; display: grid; gap: 0; margin-top: var(--space-2); }
+.meter__step {
+  display: grid;
+  grid-template-columns: 1rem minmax(0, 1fr) auto;
+  grid-template-areas: "mark name cost" "mark status status";
+  column-gap: var(--space-3);
+  row-gap: 2px;
+  align-items: center;
+  padding-block: var(--space-3);
+  border-top: 1px dashed var(--color-border);
+}
+.meter__step-mark { grid-area: mark; width: 0.75rem; aspect-ratio: 1; border-radius: 50%; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--color-border-strong) 45%, transparent); }
+.meter__step-name { grid-area: name; font-family: var(--font-display); font-weight: var(--weight-semibold); font-size: var(--text-lg); text-transform: uppercase; letter-spacing: 0.02em; line-height: 1.1; }
+.meter__step-cost { grid-area: cost; font-family: var(--font-mono); font-size: var(--text-sm); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+.meter__step-status { grid-area: status; font-family: var(--font-mono); font-size: var(--text-2xs); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--color-text-subtle); }
+.meter__step.is-locked .meter__step-name { color: var(--color-text-muted); }
+.meter__step.is-funded .meter__step-mark { background: var(--blaze-500); box-shadow: none; }
+.meter__step.is-funded .meter__step-status { color: var(--color-accent-text); }
+.meter__step.is-active .meter__step-mark {
+  background: conic-gradient(var(--blaze-500) var(--step, 0%), transparent 0);
+  box-shadow: inset 0 0 0 2px var(--blaze-500);
+}
+.meter__step.is-active .meter__step-status { color: var(--color-accent-text); }
+/* Mini bar under the piece being funded right now */
+.meter__step.is-active::after {
+  content: "";
+  grid-column: 2 / -1;
+  height: 3px;
+  margin-top: var(--space-2);
+  border-radius: var(--radius-pill);
+  background: linear-gradient(90deg, var(--blaze-500) var(--step, 0%), color-mix(in srgb, var(--color-border-strong) 18%, transparent) 0);
+}
+.meter__asof { font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--color-text-subtle); }
+
+.meter--compact .meter__count { font-size: var(--text-3xl); }
+.meter--compact .meter__pct { font-size: var(--text-xl); }
+.meter--compact .meter__next { padding: var(--space-2) var(--space-3); }
+.meter--compact .meter__next-name { font-size: var(--text-md); }
+
+/* Animate in (site.js) */
+.meter.is-armed:not(.is-live) .meter__fill { width: 0; }
+.meter.is-armed:not(.is-live) .meter__tick.is-passed { background: var(--color-surface, var(--bone-50)); box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-border-strong) 45%, transparent); transition-delay: 0s; }
+
+@keyframes meter-sweep { 0% { transform: translateX(-100%); } 55%, 100% { transform: translateX(100%); } }
+@keyframes meter-pulse { 0% { box-shadow: 0 0 0 0 rgb(242 102 33 / 0.55); } 70%, 100% { box-shadow: 0 0 0 10px rgb(242 102 33 / 0); } }
+@media (prefers-reduced-motion: reduce) {
+  .meter__fill { transition: none; }
+  .meter__fill::after, .meter__spark { animation: none; }
+}
 
 /* ── Stat ────────────────────────────────────────────────────────────── */
 .stat { display: grid; gap: var(--space-1); padding-top: var(--space-3); border-top: var(--border-thick) solid var(--color-border-strong); }
