@@ -1,6 +1,8 @@
 # Equipment Drive — the fundraising campaign promoted across the site.
-# Update `raised` (and `raised_as_of`) as gifts come in; the progress meter appears once
-# `raised` is above 0. It counts every gift and grant (card, check and cash), from the books.
+# The progress meter appears once `raised` is above 0. It counts every gift and grant (card,
+# check and cash), from the books. On the live site the number comes from /api/campaign, which
+# the bookkeeping task keeps current every 4 hours, plus online gifts made since; `raised`
+# here is only the fallback when that API can't be reached, so update it now and then.
 name: The Equipment Drive
 tagline: Break barriers. Build access.
 statement: >-

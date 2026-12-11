@@ -5,6 +5,9 @@
   variant="compact" drops the milestone list (used in the narrow donation ticket).
   site.js counts the number up and grows the bar when it scrolls into view; without
   JavaScript (or with reduced motion) it simply shows the final state.
+  site.js also asks /api/campaign for the live total (the bookkeeping run's QuickBooks
+  total plus online gifts since) and redraws the meter from the goal, names and costs
+  below, so the number built here is only the fallback.
 {%- endcomment -%}
 {%- assign c = site.data.campaign -%}
 {%- if c.raised and c.raised > 0 -%}
@@ -22,7 +25,8 @@
   {%- assign prev = cum -%}
 {%- endfor -%}
 {%- if next_name == "" and raised < goal -%}{%- assign next_name = "Contingency & upkeep" -%}{%- assign next_togo = goal | minus: raised -%}{%- endif -%}
-<div class="meter{% if compact %} meter--compact{% endif %}" data-meter role="group" aria-label="{{ c.name }} progress">
+<div class="meter{% if compact %} meter--compact{% endif %}" data-meter role="group" aria-label="{{ c.name }} progress"
+     data-meter-goal="{{ goal }}" data-meter-names='{{ c.items | map: "name" | jsonify | escape }}' data-meter-costs='{{ c.items | map: "cost" | jsonify }}'>
   <div class="meter__head">
     <p class="meter__raised"><span class="meter__count" data-meter-count="{{ raised }}">{% include money.html amount=raised %}</span><span class="meter__raised-label">raised</span></p>
     <p class="meter__pct" aria-hidden="true"><span data-meter-pct="{{ pct }}">{{ pct }}</span>%</p>
