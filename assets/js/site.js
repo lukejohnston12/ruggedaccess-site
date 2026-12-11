@@ -157,4 +157,44 @@
     }, { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
     reveals.forEach(function (el) { rio.observe(el); });
   }
+
+  /* ── Equipment Drive meter: count up and fill when seen ─────────────── */
+  var meters = document.querySelectorAll('[data-meter]');
+  if (meters.length && !reduced && 'IntersectionObserver' in window && window.requestAnimationFrame) {
+    var money = function (n) { return '$' + Math.round(n).toLocaleString('en-US'); };
+    var countUp = function (el, to, fmt, ms) {
+      var start = null;
+      var step = function (t) {
+        if (start === null) start = t;
+        var p = Math.min(1, (t - start) / ms);
+        var eased = 1 - Math.pow(1 - p, 3);
+        el.textContent = fmt(to * eased);
+        if (p < 1) window.requestAnimationFrame(step);
+      };
+      window.requestAnimationFrame(step);
+    };
+    var mio = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (!en.isIntersecting) return;
+        var m = en.target;
+        mio.unobserve(m);
+        // Let the browser paint the empty bar first so the width transition runs.
+        window.requestAnimationFrame(function () {
+          m.classList.add('is-live');
+          var count = m.querySelector('[data-meter-count]');
+          var pct = m.querySelector('[data-meter-pct]');
+          if (count) countUp(count, Number(count.getAttribute('data-meter-count')) || 0, money, 1800);
+          if (pct) countUp(pct, Number(pct.getAttribute('data-meter-pct')) || 0, function (n) { return String(Math.round(n)); }, 1800);
+        });
+      });
+    }, { threshold: 0.35 });
+    meters.forEach(function (m) {
+      m.classList.add('is-armed');
+      var count = m.querySelector('[data-meter-count]');
+      var pct = m.querySelector('[data-meter-pct]');
+      if (count) count.textContent = '$0';
+      if (pct) pct.textContent = '0';
+      mio.observe(m);
+    });
+  }
 })();

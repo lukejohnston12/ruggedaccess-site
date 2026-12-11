@@ -1,12 +1,14 @@
 # Equipment Drive — the fundraising campaign promoted across the site.
-# Update `raised` as donations come in; the progress meter appears once it is above 0.
+# Update `raised` (and `raised_as_of`) as gifts come in; the progress meter appears once
+# `raised` is above 0. It counts every gift and grant (card, check and cash), from the books.
 name: The Equipment Drive
 tagline: Break barriers. Build access.
 statement: >-
   At Rugged Access Project, we believe physical limitations should never
   determine someone's opportunity to access the outdoors.
 goal: 80000
-raised: 0
+raised: 15868
+raised_as_of: 2026-12-11
 equipment_total: 74500
 contingency: 5500
 disclaimer: >-
