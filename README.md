@@ -75,7 +75,14 @@ customer". The Claude scheduled task **Rugged Access bookkeeper** fixes that, ev
 - emails Justin each paid hat order for fulfillment (once per order, from Luke's Gmail);
 - rewrites hat receipts from the Stripe order: one line per hat on its item, plus shipping;
 - puts the donor's name on each gift receipt;
-- matches each Stripe payout's bank row when the deposits total the payout to the cent.
+- matches each Stripe payout's bank row when the deposits total the payout to the cent;
+- writes the year's total of gifts and grants (QuickBooks, plus Stripe gifts not synced yet) to
+  the Stripe donation product's metadata, `campaign_raised` and `campaign_raised_as_of`.
+
+`netlify/functions/campaign.mjs` (`/api/campaign`) reads that total and adds every paid online
+gift made since, so the Equipment Drive meter shows a new gift within a minute. It needs only
+read access to products and Checkout Sessions, the same as `/api/stock`. If it fails, the meter
+keeps the `raised` number in `_data/campaign.yml`.
 
 It never creates, deletes or voids money records; anything unexpected is reported instead.
 

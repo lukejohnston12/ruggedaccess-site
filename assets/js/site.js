@@ -159,20 +159,22 @@
   }
 
   /* ── Equipment Drive meter: count up and fill when seen ─────────────── */
-  var meters = document.querySelectorAll('[data-meter]');
-  if (meters.length && !reduced && 'IntersectionObserver' in window && window.requestAnimationFrame) {
-    var money = function (n) { return '$' + Math.round(n).toLocaleString('en-US'); };
-    var countUp = function (el, to, fmt, ms) {
-      var start = null;
-      var step = function (t) {
-        if (start === null) start = t;
-        var p = Math.min(1, (t - start) / ms);
-        var eased = 1 - Math.pow(1 - p, 3);
-        el.textContent = fmt(to * eased);
-        if (p < 1) window.requestAnimationFrame(step);
-      };
-      window.requestAnimationFrame(step);
+  var meters = Array.prototype.slice.call(document.querySelectorAll('[data-meter]'));
+  var money = function (n) { return '$' + Math.round(n).toLocaleString('en-US'); };
+  var whole = function (n) { return String(Math.round(n)); };
+  var countUp = function (el, from, to, fmt, ms) {
+    var start = null;
+    var step = function (t) {
+      if (start === null) start = t;
+      var p = Math.min(1, (t - start) / ms);
+      var eased = 1 - Math.pow(1 - p, 3);
+      el.textContent = fmt(from + (to - from) * eased);
+      if (p < 1) window.requestAnimationFrame(step);
     };
+    window.requestAnimationFrame(step);
+  };
+  var animated = meters.length && !reduced && 'IntersectionObserver' in window && window.requestAnimationFrame;
+  if (animated) {
     var mio = new IntersectionObserver(function (entries) {
       entries.forEach(function (en) {
         if (!en.isIntersecting) return;
@@ -183,8 +185,8 @@
           m.classList.add('is-live');
           var count = m.querySelector('[data-meter-count]');
           var pct = m.querySelector('[data-meter-pct]');
-          if (count) countUp(count, Number(count.getAttribute('data-meter-count')) || 0, money, 1800);
-          if (pct) countUp(pct, Number(pct.getAttribute('data-meter-pct')) || 0, function (n) { return String(Math.round(n)); }, 1800);
+          if (count) countUp(count, 0, Number(count.getAttribute('data-meter-count')) || 0, money, 1800);
+          if (pct) countUp(pct, 0, Number(pct.getAttribute('data-meter-pct')) || 0, whole, 1800);
         });
       });
     }, { threshold: 0.35 });
@@ -196,5 +198,120 @@
       if (pct) pct.textContent = '0';
       mio.observe(m);
     });
+  }
+
+  /* Live total: the bookkeeping run's QuickBooks total plus online gifts since.
+     The page keeps the number it was built with if the API can't be reached. */
+  var parseList = function (raw) { try { var v = JSON.parse(raw || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
+  var setNumber = function (m, el, attr, value, fmt) {
+    if (!el) return;
+    var old = Number(el.getAttribute(attr)) || 0;
+    el.setAttribute(attr, value);
+    if (!animated) el.textContent = fmt(value);
+    else if (m.classList.contains('is-live')) countUp(el, old, value, fmt, 1200);
+    // Otherwise the count-up reads the new attribute when the meter scrolls into view.
+  };
+  var redrawMeter = function (m, raised, updated) {
+    var goal = Number(m.getAttribute('data-meter-goal')) || 0;
+    var names = parseList(m.getAttribute('data-meter-names'));
+    var costs = parseList(m.getAttribute('data-meter-costs')).map(Number);
+    if (!goal || !costs.length) return null;
+    var width = Math.min(100, raised * 100 / goal);
+    var pct = Math.floor(width);
+
+    setNumber(m, m.querySelector('[data-meter-count]'), 'data-meter-count', raised, money);
+    setNumber(m, m.querySelector('[data-meter-pct]'), 'data-meter-pct', pct, whole);
+
+    var track = m.querySelector('.meter__track');
+    if (track) {
+      track.style.setProperty('--meter-value', width.toFixed(2) + '%');
+      track.setAttribute('aria-valuenow', raised);
+      track.setAttribute('aria-valuetext', money(raised) + ' raised of ' + money(goal) + ', ' + pct + ' percent');
+    }
+
+    // Walk the gear in funding order: each piece's state, and what's next up.
+    var states = [];
+    var prev = 0;
+    var nextName = '';
+    var nextToGo = 0;
+    costs.forEach(function (cost, i) {
+      var cum = prev + cost;
+      if (raised >= cum) states.push({ state: 'funded', pct: 100 });
+      else if (raised > prev) states.push({ state: 'active', pct: Math.floor((raised - prev) * 100 / cost) });
+      else states.push({ state: 'locked', pct: 0 });
+      if (!nextName && raised < cum) { nextName = names[i] || ''; nextToGo = cum - raised; }
+      prev = cum;
+    });
+    if (!nextName && raised < goal) { nextName = 'Contingency & upkeep'; nextToGo = goal - raised; }
+
+    var cum = 0;
+    Array.prototype.forEach.call(m.querySelectorAll('.meter__tick'), function (tick, i) {
+      cum += costs[i] || 0;
+      tick.classList.toggle('is-passed', raised >= cum);
+    });
+
+    var next = m.querySelector('.meter__next');
+    if (next && nextName) {
+      var nameEl = next.querySelector('.meter__next-name');
+      var togoEl = next.querySelector('.meter__next-togo');
+      if (nameEl && togoEl) {
+        nameEl.textContent = nextName;
+        togoEl.textContent = money(nextToGo) + ' to go';
+      }
+    }
+
+    var steps = m.querySelectorAll('.meter__step');
+    Array.prototype.forEach.call(steps, function (step, i) {
+      var extra = step.classList.contains('meter__step--extra');
+      var s = extra
+        ? { state: raised >= goal ? 'funded' : raised > prev ? 'active' : 'locked', pct: 0 }
+        : states[i];
+      if (!s) return;
+      step.classList.remove('is-funded', 'is-active', 'is-locked');
+      step.classList.add('is-' + s.state);
+      if (!extra) step.style.setProperty('--step', s.pct + '%');
+      var status = step.querySelector('.meter__step-status');
+      if (status) {
+        status.textContent = s.state === 'funded' ? 'Funded'
+          : s.state === 'active' ? (extra ? 'In progress' : s.pct + '% there') : 'Queued';
+      }
+    });
+
+    var asof = m.querySelector('.meter__asof');
+    if (asof && updated) {
+      var day = new Date(updated * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'America/Denver' });
+      asof.textContent = 'Updated ' + day + ' · gifts by card, check and cash';
+    }
+    return states;
+  };
+  var redrawCards = function (states) {
+    var cards = document.querySelectorAll('#equipment-drive .campaign__items .equipment-card');
+    Array.prototype.forEach.call(cards, function (card, i) {
+      var s = states[i];
+      var head = card.querySelector('.equipment-card__head');
+      if (!s || !head) return;
+      var badge = head.querySelector('.equipment-card__status');
+      if (s.state === 'locked') { if (badge) badge.remove(); return; }
+      if (!badge) {
+        badge = document.createElement('span');
+        head.appendChild(badge);
+      }
+      badge.className = 'equipment-card__status is-' + s.state;
+      if (s.state === 'active') { badge.style.setProperty('--step', s.pct + '%'); badge.textContent = s.pct + '% funded'; }
+      else { badge.style.removeProperty('--step'); badge.textContent = 'Funded'; }
+    });
+  };
+  var api = window.RAP_SHOP && window.RAP_SHOP.api;
+  if (meters.length && api && window.fetch) {
+    fetch(api + '/campaign', { headers: { Accept: 'application/json' } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) {
+        var raised = data && Math.round(Number(data.raised));
+        if (!raised || raised <= 0) return;
+        var states = null;
+        meters.forEach(function (m) { states = redrawMeter(m, raised, Number(data.updated) || 0) || states; });
+        if (states) redrawCards(states);
+      })
+      .catch(function () { /* keep the built number */ });
   }
 })();
