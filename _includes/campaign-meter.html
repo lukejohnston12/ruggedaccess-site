@@ -78,7 +78,7 @@
     </li>
   </ol>
   {%- if c.raised_as_of %}
-  <p class="meter__asof">Updated {{ c.raised_as_of | date: "%b %-d, %Y" }} · gifts by card, check and cash</p>
+  <p class="meter__asof">{% if c.start %}Gifts since {{ c.start | date: "%b %-d" }} by card, check and cash{% else %}Gifts by card, check and cash{% endif %} · updated <span class="meter__asof-date">{{ c.raised_as_of | date: "%b %-d, %Y" }}</span></p>
   {%- endif %}
   {%- endunless %}
 </div>

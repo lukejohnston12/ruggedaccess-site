@@ -1,6 +1,6 @@
 # Equipment Drive — the fundraising campaign promoted across the site.
 # The progress meter appears once `raised` is above 0. It counts every gift and grant (card,
-# check and cash), from the books. On the live site the number comes from /api/campaign, which
+# check and cash) received since the drive began on `start`, from the books. On the live site the number comes from /api/campaign, which
 # the bookkeeping task keeps current every 4 hours, plus online gifts made since; `raised`
 # here is only the fallback when that API can't be reached, so update it now and then.
 name: The Equipment Drive
@@ -9,8 +9,9 @@ statement: >-
   At Rugged Access Project, we believe physical limitations should never
   determine someone's opportunity to access the outdoors.
 goal: 80000
-raised: 13714
-raised_as_of: 2026-12-11
+start: 2026-11-12
+raised: 11966
+raised_as_of: 2026-12-16
 equipment_total: 74500
 contingency: 5500
 disclaimer: >-

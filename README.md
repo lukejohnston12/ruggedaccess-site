@@ -76,8 +76,10 @@ customer". The Claude scheduled task **Rugged Access bookkeeper** fixes that, ev
 - rewrites hat receipts from the Stripe order: one line per hat on its item, plus shipping;
 - puts the donor's name on each gift receipt;
 - matches each Stripe payout's bank row when the deposits total the payout to the cent;
-- writes the year's total of gifts and grants (QuickBooks, plus Stripe gifts not synced yet) to
-  the Stripe donation product's metadata, `campaign_raised` and `campaign_raised_as_of`.
+- writes the total of gifts and grants since the Equipment Drive began on Nov 12, 2026
+  (QuickBooks, plus Stripe gifts not synced yet) to the Stripe donation product's metadata,
+  `campaign_raised` and `campaign_raised_as_of`. To change that start date, change `start` in
+  `_data/campaign.yml` and the date in the task's part G together.
 
 `netlify/functions/campaign.mjs` (`/api/campaign`) reads that total and adds every paid online
 gift made since, so the Equipment Drive meter shows a new gift within a minute. It needs only
