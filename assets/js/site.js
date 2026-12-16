@@ -277,10 +277,9 @@
       }
     });
 
-    var asof = m.querySelector('.meter__asof');
+    var asof = m.querySelector('.meter__asof-date');
     if (asof && updated) {
-      var day = new Date(updated * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'America/Denver' });
-      asof.textContent = 'Updated ' + day + ' · gifts by card, check and cash';
+      asof.textContent = new Date(updated * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'America/Denver' });
     }
     return states;
   };
